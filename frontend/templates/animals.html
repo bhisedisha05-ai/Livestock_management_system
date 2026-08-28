@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}
+SIH-Madam | My Animals
+{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="/static/css/dashboard.css">
+<link rel="stylesheet" href="/static/css/animals.css">
+{% endblock %}
+
+{% block content %}
+<div class="dash-welcome">
+	<div>
+		<h1>My Animals</h1>
+		<p>Manage your animals and their records.</p>
+	</div>
+	<button id="openAddAnimal" class="dash-btn dash-btn-primary">+ Add Animal</button>
+</div>
+
+<div id="animalsLoading" class="dash-state-msg">Loading animals…</div>
+<div id="animalsError" class="dash-state-msg dash-state-error" style="display:none;"></div>
+
+<div id="animalsPanelWrap" style="display:none;">
+
+	<section class="dash-panel dash-panel--filters">
+		<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+			<input id="animalSearchInput" placeholder="Search by tag number..." class="dash-input" style="min-width:220px;" />
+
+			<label style="display:flex;align-items:center;gap:6px">
+				<small>Category</small>
+				<select id="filterCategory" class="dash-select">
+					<option value="">All Categories</option>
+				</select>
+			</label>
+
+			<label style="display:flex;align-items:center;gap:6px">
+				<small>Status</small>
+				<select id="filterStatus" class="dash-select">
+					<option value="">Any</option>
+					<option value="healthy">Healthy</option>
+					<option value="sick">Sick</option>
+				</select>
+			</label>
+		</div>
+	</section>
+
+	<section class="dash-panel">
+		<div class="dash-panel-head">
+			<div>
+				<h2>Animals</h2>
+				<span class="dash-panel-sub" id="animalCount">0 animals</span>
+			</div>
+		</div>
+
+		<div class="dash-table-wrap">
+			<table class="dash-table">
+				<thead>
+					<tr>
+						<th>ID</th>
+						<th>Tag</th>
+						<th>Category</th>
+						<th>Breed</th>
+						<th>Age</th>
+						<th>Status</th>
+						<th>Added</th>
+						<th>Actions</th>
+					</tr>
+				</thead>
+				<tbody id="animalsTableBody"></tbody>
+			</table>
+			<div id="animalsEmpty" class="dash-empty" style="display:none;">No animals found.</div>
+		</div>
+	</section>
+
+</div>
+
+<!-- Add / Edit Animal Modal -->
+<div id="animalModalOverlay" class="modal" style="display:none;">
+	<div class="modal-backdrop"></div>
+	<div class="modal-card">
+		<header class="modal-head">
+			<h3 id="animalModalTitle">Add Animal</h3>
+			<button id="closeAnimalModal" class="modal-close">✕</button>
+		</header>
+		<form id="animalForm" onsubmit="handleAnimalSubmit(event)">
+			<div class="modal-body">
+				<input type="hidden" id="an_animal_id">
+
+				<label>Tag number <label class="required">*</label></label>
+				<input id="an_tag_number" required />
+
+				<label>Breed name</label>
+				<input id="an_breed_name" />
+
+				<label>Animal category</label>
+				<input id="an_animal_category" />
+
+				<label>Age (months)</label>
+				<input id="an_age_months" type="number" min="0" />
+
+				<div id="an_status_group" style="display:none;">
+					<label>Status</label>
+					<select id="an_status">
+						<option value="healthy">Healthy</option>
+						<option value="sick">Sick</option>
+					</select>
+				</div>
+			</div>
+			<footer class="modal-foot">
+				<button type="submit" id="animalSubmitBtn" class="dash-btn dash-btn-primary">Save Animal</button>
+				<button type="button" id="cancelAnimalBtn" class="dash-btn">Cancel</button>
+				<div id="animalFormAlert" class="alert-msg" style="display:none;margin-left:12px"></div>
+			</footer>
+		</form>
+	</div>
+</div>
+
+<!-- Delete confirmation modal -->
+<div id="deleteModalOverlay" class="modal" style="display:none;">
+	<div class="modal-backdrop"></div>
+	<div class="modal-card">
+		<header class="modal-head">
+			<h3>Delete Animal</h3>
+			<button id="closeDeleteModal" class="modal-close">✕</button>
+		</header>
+		<div class="modal-body">
+			<p>Are you sure you want to delete <strong id="deleteAnimalLabel">this animal</strong>?</p>
+		</div>
+		<footer class="modal-foot">
+			<button id="confirmDeleteBtn" class="dash-btn dash-btn-danger">Delete Animal</button>
+			<button type="button" onclick="closeDeleteModal()" class="dash-btn">Cancel</button>
+		</footer>
+	</div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/api.js"></script>
+<script src="/static/js/auth.js"></script>
+<script src="/static/js/animals.js"></script>
+<script src="/static/js/profile-popup.js"></script>
+{% endblock %}

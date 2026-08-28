@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vet Dashboard - SIH-Madam</title>
+    <link rel="stylesheet" href="/static/css/app.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/treatment-tracking.css">
+</head>
+<body>
+<div class="dash-layout" style="display:flex; flex-direction:column; min-height:100vh;">
+    {% include "partials/dashboard_navbar.html" %}
+    <div class="dash-main-wrap">
+        <main class="dash-main">
+<div class="dash-welcome">
+    <div>
+        <h1>Veterinarian Dashboard</h1>
+        <p>Assigned treatment requests, active treatments and lab safety overview.</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+        <input id="vetSearch" placeholder="Search by tag (e.g. COW001)"
+            style="padding:10px 13px;border:1px solid rgba(23,107,58,.16);border-radius:10px;font-size:13px;color:#173222;outline:none;min-width:220px;background:#fff;">
+        <button id="refreshVet"
+            style="display:inline-flex;align-items:center;gap:8px;border:none;cursor:pointer;border-radius:11px;padding:0 18px;min-height:42px;font-size:13px;font-weight:800;background:#eaf6ed;color:#176b3a;">Refresh</button>
+    </div>
+</div>
+
+<div class="vet-page" style="display:flex;flex-direction:column;">
+    <section class="summary-cards" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;">
+        <div class="card summary" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:16px;padding:18px;box-shadow:0 10px 28px rgba(35,72,49,.05);">
+            <h4 style="margin:0 0 10px;font-size:11px;font-weight:800;color:#7b8780;text-transform:uppercase;letter-spacing:.04em;">Animals Under Treatment</h4>
+            <div id="cardUnderTreatment" style="font-size:26px;font-weight:800;color:#173222;letter-spacing:-.02em;">—</div>
+        </div>
+        <div class="card summary" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:16px;padding:18px;box-shadow:0 10px 28px rgba(35,72,49,.05);">
+            <h4 style="margin:0 0 10px;font-size:11px;font-weight:800;color:#7b8780;text-transform:uppercase;letter-spacing:.04em;">Lab Tests Completed</h4>
+            <div id="cardLabTests" style="font-size:26px;font-weight:800;color:#173222;letter-spacing:-.02em;">—</div>
+        </div>
+        <div class="card summary" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:16px;padding:18px;box-shadow:0 10px 28px rgba(35,72,49,.05);">
+            <h4 style="margin:0 0 10px;font-size:11px;font-weight:800;color:#7b8780;text-transform:uppercase;letter-spacing:.04em;">Safe Results</h4>
+            <div id="cardSafe" style="font-size:26px;font-weight:800;color:#16803c;letter-spacing:-.02em;">—</div>
+        </div>
+        <div class="card summary" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:16px;padding:18px;box-shadow:0 10px 28px rgba(35,72,49,.05);">
+            <h4 style="margin:0 0 10px;font-size:11px;font-weight:800;color:#7b8780;text-transform:uppercase;letter-spacing:.04em;">Attention Required</h4>
+            <div id="cardAttention" style="font-size:26px;font-weight:800;color:#a44545;letter-spacing:-.02em;">—</div>
+        </div>
+    </section>
+
+    <section class="treatment-panel" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:18px;padding:20px;box-shadow:0 10px 28px rgba(35,72,49,.05);margin-bottom:22px;">
+        <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+            <h2 style="margin:0;font-size:16px;color:#173222;">Assigned Treatment Requests</h2>
+            <div class="filters">
+                <select id="requestFilter" style="padding:8px 30px 8px 12px;border:1px solid rgba(23,107,58,.16);border-radius:9px;font-size:12.5px;color:#173222;background:#fff;">
+                    <option value="all">All</option>
+                    <option value="pending">Pending</option>
+                    <option value="accepted">Accepted</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+        </div>
+        <div id="vet-requests" class="card-list" style="display:flex;flex-direction:column;gap:10px;">
+            <p class="loading-state" style="text-align:center;padding:26px 10px;color:#8a978f;font-size:12.5px;font-weight:600;margin:0;">Loading requests...</p>
+        </div>
+    </section>
+
+    <section class="treatment-panel" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:18px;padding:20px;box-shadow:0 10px 28px rgba(35,72,49,.05);margin-bottom:22px;">
+        <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+            <h2 style="margin:0;font-size:16px;color:#173222;">Lab Monitoring</h2>
+            <div class="filters">
+                <select id="labFilter" style="padding:8px 30px 8px 12px;border:1px solid rgba(23,107,58,.16);border-radius:9px;font-size:12.5px;color:#173222;background:#fff;">
+                    <option value="all">All</option>
+                    <option value="attention">Attention Required</option>
+                    <option value="withdrawal">Withdrawal Active</option>
+                    <option value="safe">Safe</option>
+                    <option value="pending">Pending</option>
+                </select>
+            </div>
+        </div>
+        <div id="lab-monitor" class="card-list" style="display:flex;flex-direction:column;gap:10px;">
+            <p class="loading-state" style="text-align:center;padding:26px 10px;color:#8a978f;font-size:12.5px;font-weight:600;margin:0;">Loading lab data...</p>
+        </div>
+    </section>
+
+    <section class="treatment-panel" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:18px;padding:20px;box-shadow:0 10px 28px rgba(35,72,49,.05);">
+        <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;">
+            <h2 style="margin:0;font-size:16px;color:#173222;">Active Treatments</h2>
+        </div>
+        <div id="vet-treatments" class="card-list" style="display:flex;flex-direction:column;gap:10px;">
+            <p class="loading-state" style="text-align:center;padding:26px 10px;color:#8a978f;font-size:12.5px;font-weight:600;margin:0;">Loading treatments...</p>
+        </div>
+    </section>
+</div>
+
+<style>
+@media (max-width:1080px){ .summary-cards{grid-template-columns:repeat(2,1fr) !important;} }
+@media (max-width:560px){ .summary-cards{grid-template-columns:1fr !important;} }
+</style>
+
+<!-- Create Treatment Modal -->
+<div id="createTreatmentModal" class="modal" style="display:none;">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+        <header class="modal-head">
+            <h3>Create Treatment</h3>
+            <button id="closeCreateTreatment" class="modal-close" type="button">✕</button>
+        </header>
+        <form id="createTreatmentForm">
+            <div class="modal-body">
+                <input type="hidden" id="ct_request_id">
+                <div class="form-field" style="display:flex;flex-direction:column;gap:6px;">
+                    <label for="ct_medicine" style="font-size:13px;color:#475a4f;font-weight:600;">Medicine</label>
+                    <select id="ct_medicine" style="padding:10px 12px;border:1px solid rgba(23,107,58,.16);border-radius:8px;font-size:13px;color:#173222;background:#fff;"></select>
+                </div>
+                <div class="form-field" style="display:flex;flex-direction:column;gap:6px;">
+                    <label for="ct_dosage" style="font-size:13px;color:#475a4f;font-weight:600;">Dosage</label>
+                    <input id="ct_dosage" class="form-input" required>
+                </div>
+                <div class="form-field" style="display:flex;flex-direction:column;gap:6px;">
+                    <label for="ct_notes" style="font-size:13px;color:#475a4f;font-weight:600;">Notes</label>
+                    <textarea id="ct_notes" class="form-input" style="min-height:80px;resize:vertical;"></textarea>
+                </div>
+                <div id="ct_alert" style="display:none;padding:10px 12px;border-radius:8px;font-size:12.5px;font-weight:600;"></div>
+            </div>
+            <footer class="modal-foot">
+                <button type="submit" id="ct_submit" class="dash-btn dash-btn-primary">Create Treatment</button>
+                <button type="button" id="ct_cancel" class="dash-btn">Cancel</button>
+            </footer>
+        </form>
+    </div>
+</div>
+
+<!-- Request Lab Test Modal -->
+<div id="requestLabModal" class="modal" style="display:none;">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+        <header class="modal-head">
+            <h3>Request Lab Test</h3>
+            <button id="rlt_close" class="modal-close" type="button">✕</button>
+        </header>
+        <form id="rlt_form">
+            <div class="modal-body">
+                <input type="hidden" id="rlt_animal_id">
+                <div class="form-field"><label>Animal</label><div id="rlt_animal_display">—</div></div>
+                <div class="form-field"><label>Treatment (optional)</label><select id="rlt_treatment_select"><option value="">None</option></select></div>
+                <div class="form-field"><label>Test Type</label><select id="rlt_test_type_select"></select></div>
+                <div class="form-field"><label>Priority</label><select id="rlt_priority"><option value="normal">Normal</option><option value="urgent">Urgent</option></select></div>
+                <div class="form-field"><label>Notes</label><textarea id="rlt_notes" style="min-height:80px"></textarea></div>
+                <div id="rlt_alert" style="display:none"></div>
+            </div>
+            <footer class="modal-foot">
+                <button type="submit" class="dash-btn dash-btn-primary">Request Test</button>
+                <button type="button" id="rlt_cancel" class="dash-btn">Cancel</button>
+            </footer>
+        </form>
+    </div>
+</div>
+
+        </main>
+        {% include "partials/dashboard_footer.html" %}
+    </div>
+</div>
+
+<script src="/static/js/api.js"></script>
+<script src="/static/js/auth.js"></script>
+<script src="/static/js/vet-dashboard.js"></script>
+</body>
+</html>

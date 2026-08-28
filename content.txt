@@ -1,0 +1,1147 @@
+Running command :  uvicorn main:app --reload
+
+Dashboards : 
+
+1.Dashboard Logic 1: Kaunse janwar ka doodh/meat abhi UNSAFE (Red) hai?
+
+SELECT a.tag_number, b.animal_category, b.breed_name, t.withdrawal_end_date 
+FROM animals a
+JOIN animal_breeds b ON a.breed_id = b.breed_id
+JOIN treatment_logs t ON a.animal_id = t.animal_id
+WHERE t.withdrawal_end_date > NOW(); -- Agar countdown khatam nahi hua toh unsafe hai
+
+2.Dashboard Logic 2: MRL Limit Exceed hone par Emergency Alert Notification trigger karna 
+
+SELECT a.tag_number, m.medicine_name, l.measured_residue_level, m.mrl_limit_mg_kg, u.phone_number
+FROM lab_tests l
+JOIN animals a ON l.animal_id = a.animal_id
+JOIN treatment_logs t ON l.treatment_id = t.treatment_id
+JOIN medicines m ON t.medicine_id = m.medicine_id
+JOIN users u ON a.user_id = u.user_id
+WHERE l.measured_residue_level > m.mrl_limit_mg_kg; -- Agar test value MRL se zyada hai
+
+- Feature :
+1. User Auth & Profile Management
+   - Farmer, Vet (Doctor), aur Lab Technician ka registration aur login.
+
+2. Livestock (Animal) Management
+   - Pashu ka registration.
+   - Breed select karna.
+   - Farm status (Healthy/Sick) dekhna.
+
+3. Treatment Tracking & Countdown
+   - Dawai dene ki entry karna.
+   - Automatic safe-date (withdrawal) calculate karna.
+
+4. Lab Testing & Smart Alert System
+   - Test results upload karna.
+   - MRL cross hone par SMS/Push notification trigger karna.
+
+pending : 
+Implement the **Lab Testing & Smart Alert System** in FastAPI + SQLAlchemy using the existing `LabTest`, `TreatmentLog`, `Medicine`, `Animal`, and `User` models.
+
+### Required APIs
+
+1. `POST /animals/{animal_id}/lab-tests`
+
+   * Upload/record a lab test result.
+   * `tested_by_user_id` authenticated user se set ho.
+   * Validate animal ownership.
+
+2. `GET /animals/{animal_id}/lab-tests`
+
+   * Animal ke lab test history return kare.
+
+3. `GET /lab-tests/{test_id}`
+
+   * Individual test details return kare.
+   * Ownership validation required.
+
+4. `PUT /lab-tests/{test_id}`
+
+   * Correct/update test result.
+   * Recalculate safety status server-side.
+
+5. `DELETE /lab-tests/{test_id}`
+
+   * Delete test after authorization.
+
+6. `GET /animals/{animal_id}/safety-status`
+
+   * Current animal safety status return kare based on:
+
+     * latest relevant lab result
+     * applicable MRL limit
+     * active withdrawal period
+
+### MRL / Safety Logic
+
+`Medicine.mrl_limit_mg_kg` is the **single source of truth** for MRL.
+
+Do NOT copy MRL into `LabTest`.
+
+`is_safe` must be calculated server-side:
+
+`measured_residue_level <= applicable_mrl_limit`
+
+Do NOT trust `is_safe` sent by the client.
+
+If `treatment_id` is provided:
+
+* Validate that the treatment belongs to the same `animal_id`.
+* Fetch the medicine through `TreatmentLog.medicine_id`.
+* Get MRL from `Medicine`.
+* Never duplicate medicine/MRL data inside `LabTest`.
+
+If `treatment_id` is `NULL`, define and implement the correct business rule for determining the applicable MRL. Do not guess silently.
+
+### Smart Alerts
+
+When a test result is unsafe (`measured_residue_level > MRL`):
+
+Trigger an alert/notification to the appropriate user.
+
+Support:
+
+* SMS
+* Push notification
+
+Do NOT send notifications directly from the database model.
+
+Create a notification/alert service abstraction so notification providers can be replaced later.
+
+### Important Redundancy Rule
+
+`LabTest.is_safe` is currently stored in the database.
+
+Avoid having two conflicting sources of truth.
+
+Either:
+
+* remove `is_safe` and calculate it dynamically, **OR**
+* keep it only as a server-calculated snapshot and clearly document when/how it is recalculated.
+
+Prefer the approach that prevents stale safety data.
+
+### FK Rules
+
+* `LabTest.animal_id` → `animals.animal_id`
+* `LabTest.treatment_id` → `treatment_logs.treatment_id`
+* `LabTest.tested_by_user_id` → `users.user_id`
+
+Ensure `treatment_id`, when provided, belongs to the same animal.
+
+### Schemas
+
+Create:
+
+* `LabTestCreate`
+* `LabTestUpdate`
+* `LabTestResponse`
+* `SafetyStatusResponse`
+* `AlertResponse`
+
+Do not accept server-controlled fields such as `tested_by_user_id` or calculated safety fields from the client.
+
+### Data Integrity
+
+* No duplicate medicine/MRL/withdrawal data.
+* No cross-animal treatment references.
+* No cross-user access.
+* Validate numeric ranges.
+* Use DB transactions where required.
+* Proper `400`, `403`, `404`, and `422` handling.
+* Keep existing models unchanged unless a genuine schema/relationship issue requires modification.
+* If a model change is required, explain the reason first.
+
+Return complete implementation with routers, schemas, services, notification abstraction, and router registration.
+
+
+
+Project Struture :
+
+SIH-2026007/
+├── app/
+│   ├── api/
+│   │   ├── animals.py
+│   │   ├── animal_breeds.py
+│   │   ├── health.py
+│   │   ├── lab_tests.py
+│   │   ├── frontend.py
+│   │   ├── medicines.py
+│   │   ├── treatment_tracking.py
+│   │   └── users.py
+│   │
+│   ├── db/
+│   │   ├── base.py
+│   │   ├── helath.py
+│   │   └── session.py
+│   │
+│   ├── models/
+│   │   ├── animals.py
+│   │   ├── lab_tests.py
+│   │   ├── medicines.py
+│   │   ├── password_reset.py
+│   │   ├── treatment_logs.py
+│   │   └── user.py
+│   │
+│   ├── schemas/
+│   │   ├── animals.py
+│   │   ├── auth.py
+│   │   ├── lab_testing.py
+│   │   ├── medicines.py
+│   │   └── treatments.py
+│   │
+│   ├── services/
+│   │   ├── email_service.py
+│   │   ├── lab_test_service.py
+│   │   └── notification_service.py
+│   │
+│   ├── utils/
+│   │   ├── dependecies.py
+│   │   └── security.py
+│   │
+│   └── settings.py
+│
+├── frontend/
+│   ├── static/
+│   │   ├── css/
+│   │   │   └── app.css
+│   │   │
+│   │   └── js/
+│   │       ├── api.js
+│   │       ├── app.js
+│   │       └── auth.js
+│   │
+│   └── templates/
+│       ├── auth/
+│       │   ├── forgot-password.html
+│       │   ├── login.html
+│       │   ├── register.html
+│       │   └── reset-password.html
+│       │
+│       ├── base.html
+│       └── landing.html
+│
+├── .env
+├── content.txt
+├── database.py
+├── dev.db
+├── main.py
+├── medicines_bulk_upload.csv
+├── requirements.txt
+└── test.py
+
+Image fixer prompt  : 
+You are a professional UI/UX design reviewer and visual correction expert.
+
+I will provide you with a UI reference image.
+
+Your task is to FIX and IMPROVE the provided image while PRESERVING the original design direction, branding, layout intent, and visual identity.
+
+DO NOT redesign the entire interface.
+
+DO NOT change the core layout unless something is clearly broken.
+
+==================================================
+FIX THE FOLLOWING
+==================================================
+
+1. ALIGNMENT
+- Fix misaligned components.
+- Ensure cards, buttons, inputs, headings, icons, and images are properly aligned.
+- Maintain consistent horizontal and vertical alignment.
+- Fix uneven spacing.
+
+2. SPACING
+- Correct inconsistent padding and margins.
+- Maintain a consistent spacing system.
+- Prevent components from appearing too crowded or too far apart.
+
+3. TYPOGRAPHY
+- Fix incorrect font sizing.
+- Improve heading/body hierarchy.
+- Correct text alignment.
+- Prevent text clipping or overlapping.
+- Ensure readable contrast.
+
+4. UI COMPONENTS
+- Fix buttons, input fields, dropdowns, cards, badges, navigation items, icons, and form controls.
+- Ensure consistent height, radius, borders, shadows, and spacing.
+- Make components visually consistent with the existing design system.
+
+5. IMAGES & VISUALS
+- Fix poorly positioned images.
+- Correct image cropping.
+- Correct object/subject positioning.
+- Make sure people, animals, and objects are facing the intended direction when visually appropriate.
+- Fix awkward subject placement.
+- Avoid distorted faces, bodies, animals, hands, or objects.
+- Preserve realistic proportions.
+
+6. FACING / ORIENTATION
+- Correct visual orientation where necessary.
+- Subjects should naturally face toward the important UI content or focal area.
+- Avoid subjects looking away from the primary content without a design reason.
+- Maintain natural posture and composition.
+
+7. COMPOSITION
+- Improve visual balance.
+- Ensure the main subject and primary CTA receive appropriate visual attention.
+- Remove unnecessary visual clutter.
+- Maintain sufficient negative space.
+
+8. RESPONSIVE DESIGN VISUALIZATION
+- Ensure the composition feels suitable for a modern responsive web application.
+- Maintain safe margins around important UI elements.
+- Avoid components touching screen edges unnecessarily.
+
+==================================================
+DESIGN PRESERVATION
+==================================================
+
+IMPORTANT:
+
+Preserve:
+- SIH-Madam branding
+- Existing color palette
+- Existing visual style
+- Existing component hierarchy
+- Existing page purpose
+- Existing information architecture
+- Overall layout concept
+
+Only fix problems and improve visual quality.
+
+Do NOT:
+- Introduce unrelated colors.
+- Change the entire design style.
+- Add unnecessary sections.
+- Add random UI elements.
+- Replace the existing concept with a completely different design.
+
+==================================================
+SIH-MADAM DESIGN LANGUAGE
+==================================================
+
+Maintain the SIH-Madam visual identity:
+
+Primary:
+Deep Agricultural Green
+
+Secondary:
+Fresh Green
+Soft Sage
+Warm Cream / Off-white
+Neutral Charcoal
+
+Status:
+Green = Safe / Healthy
+Amber = Warning
+Red = Unsafe / Critical
+Blue = Information
+
+Style:
+- Professional agricultural SaaS
+- Modern healthcare technology
+- Clean
+- Trustworthy
+- Accessible
+- Minimal gradients
+- Soft rounded cards
+- Subtle shadows
+- Clear typography
+- Professional UI components
+
+==================================================
+QUALITY CONTROL
+==================================================
+
+Before producing the corrected image, carefully inspect:
+
+- Alignment
+- Spacing
+- Typography
+- Button proportions
+- Input proportions
+- Icon placement
+- Image cropping
+- Subject orientation
+- Visual hierarchy
+- Contrast
+- Consistency
+- Realism
+- Overall balance
+
+The final result should look like the same design, but professionally corrected and polished.
+
+Generate ONLY the corrected high-fidelity UI image.
+
+DO NOT provide code.
+DO NOT provide explanations.
+DO NOT describe the changes.
+
+
+dr.part prompt : 
+You are working inside my existing SIH-Madam livestock management project.
+
+IMPORTANT:
+- Time is limited and implementation speed is the priority.
+- DO NOT over-engineer.
+- Reuse existing backend APIs, models, schemas, services, authentication, frontend layout, CSS and components wherever possible.
+- Do not just explain or give snippets. ACTUALLY inspect and modify the project files and implement the feature.
+- Make the feature WORKING with the current project first.
+- Keep code simple and minimal.
+- Do not introduce Redux, new state-management libraries, new UI libraries, new authentication flows, or unnecessary abstractions.
+- Do not refactor unrelated code.
+- Do not create new database tables unless absolutely required.
+- Do not create new backend APIs if existing APIs can provide the required data.
+- If something is missing, first inspect the existing implementation before deciding to add/change anything.
+
+==================================================
+FEATURE
+==================================================
+
+Implement a complete Doctor/Veterinarian Dashboard with:
+
+1. Treatment Requests
+2. Treatment creation from accepted request
+3. Active treatments
+4. Lab test monitoring
+5. SAFE / UNSAFE result visibility
+6. Withdrawal period visibility
+7. Animal details
+8. Simple doctor actions
+
+The main Doctor question should be:
+
+"Which animal can be cleared and which animal must still be held because of treatment, unsafe residue, or withdrawal?"
+
+==================================================
+DOCTOR WORKFLOW
+==================================================
+
+Farmer
+  ↓
+Treatment Request
+  ↓
+Veterinarian sees request
+  ↓
+Accept / Reject
+  ↓
+Veterinarian gives treatment
+  ↓
+Treatment record created
+  ↓
+Lab Technician performs residue test
+  ↓
+Doctor monitors lab result
+  ↓
+Doctor sees SAFE / UNSAFE + withdrawal status
+
+Do NOT implement a complicated notification system unless it already exists.
+
+==================================================
+EXISTING BACKEND APIs
+==================================================
+
+Treatment Request router:
+
+PREFIX:
+ /treatment-requests
+
+Existing endpoints:
+
+POST /treatment-requests
+GET /treatment-requests
+GET /treatment-requests/my
+GET /treatment-requests/{request_id}
+PATCH /treatment-requests/{request_id}/status
+POST /treatment-requests/{request_id}/treatment
+
+Existing behavior:
+
+GET /treatment-requests/my
+- Farmer gets requests raised by them
+- Veterinarian gets requests assigned to them
+
+PATCH /treatment-requests/{request_id}/status
+- Veterinarian accepts/rejects pending request
+
+POST /treatment-requests/{request_id}/treatment
+- Veterinarian creates actual Treatment record from accepted request
+
+Reuse these APIs.
+
+Do NOT create duplicate treatment-request APIs.
+
+==================================================
+MEDICINE APIs
+==================================================
+
+Existing router:
+
+/medicines
+
+Existing endpoints:
+
+GET /medicines
+GET /medicines/{medicine_id}
+POST /medicines
+PUT /medicines/{medicine_id}
+DELETE /medicines/{medicine_id}
+
+For Doctor dashboard, primarily reuse:
+
+GET /medicines
+GET /medicines/{medicine_id}
+
+Medicine fields include:
+
+- medicine_id
+- medicine_name
+- withdrawal_days_milk
+- withdrawal_days_eggs
+- withdrawal_days_meat
+- mrl_limit_mg_kg
+- description
+
+Do not modify medicine APIs unless absolutely necessary.
+
+==================================================
+ANIMAL APIs
+==================================================
+
+Existing router:
+
+/animals
+
+Existing endpoints include:
+
+GET /animals
+GET /animals/{animal_id}
+GET /animals/my-summary
+POST /animals
+PUT /animals/{animal_id}
+DELETE /animals/{animal_id}
+PATCH /animals/{animal_id}/status
+
+Reuse existing animal APIs.
+
+Important:
+Doctor UI must NOT expose database IDs unnecessarily.
+
+Use:
+
+COW001
+BUF001
+SHE001
+
+as primary visible identifiers.
+
+==================================================
+LAB TEST
+==================================================
+
+FIRST inspect the existing LabTest model, schema, service and router.
+
+Find existing lab-test endpoints and reuse them.
+
+Do NOT create a new lab-test API just for frontend convenience.
+
+Existing LabTest data may contain:
+
+- animal_id
+- treatment_id
+- measured_residue_level
+- is_safe
+- test_date
+- tested_by_user_id
+- withdrawal_end_date
+- other existing fields
+
+Use whatever fields actually exist in the current project.
+
+If a required field is genuinely unavailable from existing APIs, make the SMALLEST possible backend change.
+
+Do NOT redesign LabTest architecture.
+
+==================================================
+TREATMENT DATA
+==================================================
+
+FIRST inspect the existing TreatmentLog/Treatment model, schema, service and router.
+
+Find existing endpoints for:
+
+- treatments
+- animal treatments
+- treatment history
+- sick animals
+- current treatments
+
+Reuse them.
+
+Do not create duplicate treatment APIs.
+
+==================================================
+DOCTOR DASHBOARD
+==================================================
+
+Create/use the existing frontend architecture.
+
+Expected page:
+
+/vet-dashboard
+
+Before creating files, inspect existing frontend:
+
+- templates
+- JS
+- CSS
+- router
+- base.html
+- dashboard pages
+- sidebar/navbar
+- API utility/helper
+- authentication/token handling
+
+Reuse existing patterns.
+
+If a vet dashboard already exists, MODIFY it instead of creating a duplicate.
+
+==================================================
+TOP SUMMARY CARDS
+==================================================
+
+Show only 4 cards:
+
+1. Animals Under Treatment
+2. Lab Tests Completed
+3. Safe Results
+4. Attention Required
+
+Attention Required means:
+
+- Lab result is UNSAFE
+OR
+- withdrawal period is active
+
+Do not make complex analytics.
+
+==================================================
+TREATMENT REQUEST SECTION
+==================================================
+
+Doctor should see pending/assigned treatment requests.
+
+Use:
+
+GET /treatment-requests/my
+
+For each request show useful human-readable information such as:
+
+- Farmer
+- Animal tag
+- Animal/breed if available
+- Request reason
+- Requested date
+- Status
+
+Actions:
+
+ACCEPT
+REJECT
+
+Use:
+
+PATCH /treatment-requests/{request_id}/status
+
+Inspect the actual Pydantic schema before constructing the request body.
+
+Do NOT guess the request body.
+
+After accepting:
+
+Allow doctor to create treatment using:
+
+POST /treatment-requests/{request_id}/treatment
+
+Again, inspect the actual schema before constructing the payload.
+
+Do NOT guess field names.
+
+==================================================
+ACTIVE TREATMENTS
+==================================================
+
+Use existing treatment APIs.
+
+Show:
+
+- Animal tag
+- Medicine
+- Dosage
+- Treatment date
+- Withdrawal information if available
+- Lab result if available
+
+Add:
+
+View Details
+
+and, where the existing workflow supports it:
+
+Order/View Lab Test
+
+Do NOT invent an API.
+
+==================================================
+LAB TEST MONITORING
+==================================================
+
+This is the MAIN FEATURE.
+
+Create a simple table:
+
+Animal | Breed | Treatment | Lab Result | Residue | Withdrawal | Action
+
+Example:
+
+COW001 | Gir | Amoxicillin | SAFE | 0.004 mg/kg | Active | View
+
+BUF001 | Murrah | Amoxicillin | UNSAFE | 0.020 mg/kg | Active | Review
+
+SHE001 | Merino | Ivermectin | UNSAFE | 0.060 mg/kg | Active | Review
+
+Use actual project data, not hardcoded demo data.
+
+==================================================
+LAB STATUS
+==================================================
+
+Use backend `is_safe` whenever available.
+
+SAFE:
+- Green badge
+- "Safe"
+
+UNSAFE:
+- Red badge
+- "Attention Required"
+
+No lab result:
+- "Pending"
+
+Do not invent a result.
+
+==================================================
+WITHDRAWAL STATUS
+==================================================
+
+If backend provides withdrawal_end_date:
+
+today < withdrawal_end_date
+→ "Withdrawal Active"
+
+today >= withdrawal_end_date
+→ "Withdrawal Complete"
+
+Use existing backend withdrawal information if already available.
+
+Do NOT create complicated calculations.
+
+If withdrawal_end_date does not exist in current response, inspect existing treatment/medicine data first.
+
+Only make the smallest backend change if absolutely necessary.
+
+==================================================
+DEFAULT SORTING
+==================================================
+
+Doctor should immediately see problematic animals.
+
+Sort:
+
+1. UNSAFE / Attention Required
+2. Withdrawal Active
+3. Pending
+4. Safe
+
+==================================================
+FILTERS
+==================================================
+
+Simple filters only:
+
+All
+Attention Required
+Withdrawal Active
+Safe
+Pending
+
+==================================================
+SEARCH
+==================================================
+
+Add:
+
+Search by tag number
+
+Example:
+
+COW001
+
+Do not add complex search infrastructure.
+
+Frontend filtering is enough.
+
+==================================================
+DETAIL MODAL / DRAWER
+==================================================
+
+Click View/Review.
+
+Open existing modal/drawer pattern if available.
+
+Show:
+
+Animal:
+- Tag number
+- Breed
+- Age
+- Health status
+
+Treatment:
+- Medicine
+- Dosage
+- Treatment date
+- Withdrawal end date
+
+Lab:
+- Lab test date
+- Residue level
+- SAFE / UNSAFE
+
+Do not show:
+
+- animal_id
+- treatment_id
+- lab_test_id
+- internal database IDs
+
+==================================================
+DOCTOR RECOMMENDATION
+==================================================
+
+For SAFE:
+
+"Lab result is within the permitted residue limit."
+
+For UNSAFE:
+
+"Residue level is above the permitted limit. Do not clear the animal/product for consumption until the withdrawal period is complete and a safe result is available."
+
+If withdrawal is active:
+
+"Withdrawal period is still active. Do not clear the animal/product yet."
+
+If no lab result:
+
+"Lab test is pending."
+
+Keep recommendation simple and clearly visible.
+
+==================================================
+ACTIONS
+==================================================
+
+Use:
+
+View Details
+Refresh Results
+
+Optional:
+
+Mark for Follow-up
+
+ONLY implement Mark for Follow-up if there is already backend support.
+
+If backend does not support it:
+- do not create a new API just for this
+- skip the button OR keep it frontend-only
+
+==================================================
+UI
+==================================================
+
+Reuse existing project's:
+
+- colors
+- typography
+- cards
+- buttons
+- table
+- modal
+- navbar
+- sidebar
+- spacing
+- responsive behavior
+
+Do NOT introduce a new design system.
+
+Desktop:
+- clean table
+
+Mobile:
+- horizontal scrolling table OR responsive cards
+
+Keep the dashboard clean and demo-friendly.
+
+==================================================
+AUTHENTICATION
+==================================================
+
+Reuse the existing authentication system.
+
+Use the existing:
+
+get_current_user
+token/session handling
+role handling
+frontend auth logic
+
+Do NOT create another login system.
+
+Doctor/Veterinarian access should respect the existing role system.
+
+==================================================
+ROLE
+==================================================
+
+Inspect the actual project role implementation.
+
+Do not assume exact database role IDs.
+
+Use existing Veterinarian/Doctor role checking.
+
+==================================================
+IMPORTANT: INSPECT BEFORE MODIFYING
+==================================================
+
+Before writing code, inspect:
+
+BACKEND:
+
+1. TreatmentRequest model
+2. TreatmentRequest schemas
+3. TreatmentRequest service
+4. TreatmentRequest router
+5. Treatment/TreatmentLog model
+6. Treatment schemas
+7. Treatment service
+8. Treatment router
+9. LabTest model
+10. LabTest schemas
+11. LabTest service
+12. LabTest router
+13. Animal model
+14. Animal schemas
+15. Animal router
+16. Medicine model
+17. Medicine schemas
+18. Medicine router
+19. User model
+20. Role model
+21. Authentication dependency
+22. main.py router registration
+
+FRONTEND:
+
+1. Existing dashboard pages
+2. Existing navbar/sidebar
+3. Existing CSS/dashboard CSS
+4. Existing JS/API helper
+5. Existing authentication/token handling
+6. Existing frontend router
+7. Existing modal/drawer implementation
+8. Existing farmer/lab dashboard pages
+9. Existing treatment UI if available
+
+==================================================
+FILES I WILL IMPORT / PROVIDE TO YOU
+==================================================
+
+I will provide/import these existing backend files if you cannot directly locate them:
+
+- app/models/treatment_requests.py
+- app/models/treatment.py or treatment_log.py
+- app/models/lab_test.py
+- app/models/animal.py
+- app/models/medicine.py
+- app/models/user.py
+- app/models/role.py
+- schemas/treatment_requests.py
+- schemas/treatment.py
+- schemas/lab_testing.py / lab_test.py
+- schemas/animal.py
+- schemas/medicine.py
+- services/treatment_request_service.py
+- services/treatment_service.py
+- services/lab_test_service.py
+- routes/treatment_requests.py
+- routes/treatments.py
+- routes/lab_tests.py
+- routes/animals.py
+- routes/medicines.py
+- auth dependency / authentication files
+- main.py
+
+Frontend files:
+
+- frontend/templates/base.html
+- existing dashboard templates
+- frontend/static/js files
+- frontend/static/css files
+- frontend router
+- existing API helper/utilities
+
+If filenames differ, locate the equivalent files automatically.
+
+==================================================
+IMPLEMENTATION RULE
+==================================================
+
+Do not stop after inspection.
+
+Actually implement the feature.
+
+Preferred implementation:
+
+Backend:
+- reuse existing APIs
+- smallest possible changes only if required
+
+Frontend:
+- vet-dashboard.html
+- vet-dashboard.js
+- reuse existing dashboard CSS
+
+If project structure differs, follow the existing structure.
+
+==================================================
+DATA JOINING
+==================================================
+
+If no combined endpoint exists, do simple frontend mapping.
+
+Example conceptual flow:
+
+1. Fetch current doctor's treatment requests
+2. Fetch relevant treatment data
+3. Fetch lab test data
+4. Fetch medicines if needed
+5. Fetch animal information if needed
+6. Join using existing IDs internally
+7. Render human-readable dashboard
+
+Keep IDs internal.
+
+Do not create a complicated frontend data layer.
+
+==================================================
+ERROR HANDLING
+==================================================
+
+Implement simple handling:
+
+- loading state
+- empty state
+- API error message
+- refresh button
+
+Do not over-engineer error handling.
+
+==================================================
+SEED DATA
+==================================================
+
+Existing seeded animals include:
+
+1001 → COW001
+1002 → COW002
+1003 → BUF001
+1004 → BUF002
+1005 → GOA001
+1006 → PIG001
+1007 → SHE001
+1008 → HOR001
+1009 → DON001
+1010 → CAM001
+
+Use real seeded data from the database/API.
+
+Do NOT hardcode these values into production frontend logic.
+
+==================================================
+FINAL CHECK
+==================================================
+
+After implementation:
+
+1. Check imports.
+2. Check frontend route.
+3. Check JS syntax.
+4. Check API URLs.
+5. Check authentication headers/session handling.
+6. Check response schemas.
+7. Check treatment request accept/reject.
+8. Check treatment creation.
+9. Check lab result rendering.
+10. Check SAFE/UNSAFE.
+11. Check withdrawal status.
+12. Check filters.
+13. Check search.
+14. Check modal.
+15. Check responsive UI.
+16. Check existing pages are not broken.
+17. Check main.py only if backend router changes were actually required.
+
+Do not change unrelated files.
+
+==================================================
+SUCCESS CRITERIA
+==================================================
+
+Doctor logs in.
+
+Doctor opens /vet-dashboard.
+
+Doctor immediately sees:
+
+Animals Under Treatment
+Lab Tests Completed
+Safe Results
+Attention Required
+
+Then sees treatment/lab monitoring table.
+
+Example:
+
+BUF001
+UNSAFE
+0.020 mg/kg
+Withdrawal Active
+Review
+
+Doctor clicks Review.
+
+Modal clearly explains:
+
+"Residue level is above the permitted limit. Do not clear the animal/product for consumption until the withdrawal period is complete and a safe result is available."
+
+The implementation should be:
+
+WORKING > SIMPLE > EXISTING API REUSE > GOOD UX > EXTRA FEATURES.
+
+Do not spend time on unnecessary architecture.

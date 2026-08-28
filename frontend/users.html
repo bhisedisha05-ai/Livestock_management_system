@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}
+SIH Madam | Users
+{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="/static/css/dashboard.css">
+<link rel="stylesheet" href="/static/css/app.css">
+{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+    <aside class="dash-sidebar">
+        <a class="dash-brand" href="/dashboard">Users</a>
+        <nav class="dash-nav">
+            <a href="/dashboard" class="dash-nav-link">Dashboard</a>
+            <a href="/animals-page" class="dash-nav-link">My Animals</a>
+            <a href="/users" class="dash-nav-link active">Users</a>
+        </nav>
+    </aside>
+
+    <div class="dash-main-wrap">
+        <header class="dash-topbar">
+            <div class="dash-search"></div>
+            <div class="dash-topbar-actions"></div>
+        </header>
+
+        <main class="dash-main">
+            <section class="dash-welcome">
+                <div>
+                    <h1>Users</h1>
+                    <p>Manage application users.</p>
+                </div>
+                <button class="dash-btn dash-btn-primary" onclick="openUserModal()">+ Add User</button>
+            </section>
+
+            <section class="dash-panel">
+                <div class="dash-table-wrap">
+                    <table class="dash-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Role</th>
+                                <th>Farm</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+    </div>
+</div>
+
+<div class="an-modal-overlay" id="userModalOverlay">
+    <div class="an-modal">
+        <div class="an-modal-head">
+            <h2 id="userModalTitle">Add User</h2>
+            <button class="an-modal-close" onclick="closeUserModal()">✕</button>
+        </div>
+        <form id="userForm" onsubmit="handleUserSubmit(event)">
+            <input type="hidden" id="u_user_id">
+            <div class="form-group"><label>Name</label><input id="u_name" required></div>
+            <div class="form-group"><label>Email</label><input id="u_email" type="email" required></div>
+            <div class="form-group"><label>Phone</label><input id="u_phone"></div>
+            <div class="form-group"><label>Role</label><input id="u_role_name" required></div>
+            <div class="form-group"><label>Farm</label><input id="u_farm_name"></div>
+            <div class="form-group"><label>Password</label><input id="u_password" type="password"></div>
+            <button type="submit" class="dash-btn">Save</button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/api.js"></script>
+<script src="/static/js/auth.js"></script>
+<script src="/static/js/users.js"></script>
+{% endblock %}

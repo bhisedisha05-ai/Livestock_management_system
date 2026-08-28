@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Lab Tests - SIH-Madam{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/treatment-tracking.css">
+{% endblock %}
+
+{% block content %}
+    <div class="treatment-tracking-container">
+        <div id="lab-tests-container"></div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/lab-test.js"></script>
+    <script src="/static/js/profile-popup.js"></script>
+{% endblock %}

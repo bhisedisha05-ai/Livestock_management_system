@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Treatment Tracking - SIH-Madam{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/treatment-tracking.css">
+{% endblock %}
+
+{% block content %}
+<div class="dash-welcome">
+    <div>
+        <h1>Treatment Tracking</h1>
+        <p>Monitor treatments, treatment requests and medicine withdrawal periods for your animals.</p>
+    </div>
+    <button id="openTreatmentRequest" class="dash-btn dash-btn-primary">Request for Treatment</button>
+</div>
+
+<div class="treatment-page">
+    <section class="treatment-panel">
+        <div class="section-header">
+            <h2>Active Treatments</h2>
+        </div>
+        <div id="treatments-container" class="card-list">
+            <p class="loading-state">Loading treatments...</p>
+        </div>
+    </section>
+
+    <section class="treatment-panel">
+        <div class="section-header">
+            <h2>My Treatment Requests</h2>
+        </div>
+        <div id="treatment-requests-container" class="card-list">
+            <p class="loading-state">Loading treatment requests...</p>
+        </div>
+    </section>
+</div>
+
+<!-- Request for Treatment Modal -->
+<div id="treatmentRequestModal" class="modal" style="display:none;">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+        <header class="modal-head">
+            <h3 id="treatmentModalTitle">Request for Treatment</h3>
+            <button id="closeTreatmentModal" class="modal-close" type="button" aria-label="Close">✕</button>
+        </header>
+        <form id="treatmentRequestForm">
+            <div class="modal-body">
+                <div class="form-field">
+                    <label for="tr_animal_id">Animal <span class="required">*</span></label>
+                    <select id="tr_animal_id" required class="dash-select">
+                        <option value="">Loading animals...</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label for="tr_veterinarian_id">Veterinarian <span class="required">*</span></label>
+                    <select id="tr_veterinarian_id" required class="dash-select">
+                        <option value="">Loading veterinarians...</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label for="tr_medicine_id">Medicine</label>
+                    <select id="tr_medicine_id" class="dash-select">
+                        <option value="">No specific medicine</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label for="tr_reason">Reason</label>
+                    <textarea id="tr_reason" maxlength="2000" placeholder="Describe the animal's symptoms or reason for treatment..."></textarea>
+                </div>
+
+                <div id="tr_form_alert" class="alert-msg" style="display:none;"></div>
+            </div>
+            <footer class="modal-foot">
+                <button type="submit" id="tr_submit_btn" class="dash-btn dash-btn-primary">Send Treatment Request</button>
+                <button type="button" id="tr_cancel_btn" class="dash-btn">Cancel</button>
+            </footer>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/treatment-tracking.js"></script>
+    <script src="/static/js/profile-popup.js"></script>
+{% endblock %}

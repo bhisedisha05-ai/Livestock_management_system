@@ -1,0 +1,127 @@
+/* Reuses --lm-* variables already defined in dashboard.css */
+
+/* ===================== FILTERS ===================== */
+.an-filters{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+}
+.an-filter-select{
+    padding:9px 12px;
+    border:1px solid #d3dcd6;
+    border-radius:9px;
+    background:#fff;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--lm-text);
+    outline:none;
+}
+.an-filter-select:focus{border-color:var(--lm-green)}
+.an-filter-count{
+    margin-left:auto;
+    color:#7b8780;
+    font-size:12px;
+    font-weight:700;
+}
+
+/* ===================== ACTION BUTTONS IN TABLE ===================== */
+.an-row-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:6px;
+}
+.an-icon-btn{
+    border:1px solid var(--lm-border);
+    background:#fff;
+    width:30px;height:30px;
+    border-radius:8px;
+    font-size:12px;
+    cursor:pointer;
+    display:grid;
+    place-items:center;
+}
+.an-icon-btn:hover{background:var(--lm-green-soft);border-color:var(--lm-green)}
+.an-icon-btn.an-danger:hover{background:var(--lm-red-soft);border-color:var(--lm-red);color:var(--lm-red)}
+
+.an-status-toggle{
+    border:none;
+    background:none;
+    cursor:pointer;
+    padding:0;
+}
+
+/* ===================== MODAL ===================== */
+.an-modal-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:100;
+    background:rgba(20,35,26,.45);
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+.an-modal-overlay.open{display:flex}
+
+.an-modal{
+    width:100%;
+    max-width:480px;
+    background:#fff;
+    border-radius:18px;
+    padding:22px;
+    box-shadow:0 30px 70px rgba(20,35,26,.25);
+    max-height:90vh;
+    overflow-y:auto;
+}
+.an-modal-sm{max-width:400px}
+
+.an-modal-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:16px;
+}
+.an-modal-head h2{margin:0;font-size:18px}
+.an-modal-close{
+    border:none;
+    background:var(--lm-green-soft);
+    color:var(--lm-green);
+    width:30px;height:30px;
+    border-radius:9px;
+    cursor:pointer;
+    font-size:13px;
+}
+
+.an-modal-text{
+    font-size:13px;
+    color:var(--lm-muted);
+    line-height:1.6;
+    margin:0 0 20px;
+}
+.an-modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+}
+.an-btn-danger{
+    border:none;
+    background:var(--lm-red);
+    color:#fff;
+    padding:10px 18px;
+    border-radius:9px;
+    font-size:13px;
+    font-weight:800;
+    cursor:pointer;
+}
+.an-btn-danger:hover{background:#8f3939}
+
+.an-form-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+}
+@media(max-width:480px){
+    .an-form-row{grid-template-columns:1fr}
+}

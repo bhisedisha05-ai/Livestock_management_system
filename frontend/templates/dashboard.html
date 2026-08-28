@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}
+SIH Madam | Farmer Dashboard
+{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="/static/css/dashboard.css">
+{% endblock %}
+
+{% block content %}
+    <!-- Welcome + Add Animal -->
+    <section class="dash-welcome">
+        <div>
+            <h1 id="dashGreeting">Good Morning, Farmer 👋</h1>
+            <p>Here's your livestock health overview for today.</p>
+        </div>
+        <button id="openAddAnimal" class="dash-btn dash-btn-primary">
+            <span>+</span> Add Animal
+        </button>
+    </section>
+
+    <!-- Loading / Error state -->
+    <div id="dashLoading" class="dash-state-msg">Loading your dashboard…</div>
+    <div id="dashError" class="dash-state-msg dash-state-error" style="display:none;"></div>
+
+    <div id="dashContent" style="display:none;">
+
+        <!-- KPI Cards -->
+        <section class="dash-kpi-grid">
+            <article class="dash-kpi-card">
+                <div class="dash-kpi-icon dash-kpi-icon--green">🐄</div>
+                <div class="dash-kpi-body">
+                    <span class="dash-kpi-label">Total Animals</span>
+                    <strong class="dash-kpi-value" id="kpiTotalAnimals">0</strong>
+                </div>
+            </article>
+
+            <article class="dash-kpi-card">
+                <div class="dash-kpi-icon dash-kpi-icon--blue">💊</div>
+                <div class="dash-kpi-body">
+                    <span class="dash-kpi-label">Active Treatments</span>
+                    <strong class="dash-kpi-value" id="kpiActiveTreatments">0</strong>
+                </div>
+            </article>
+
+            <article class="dash-kpi-card">
+                <div class="dash-kpi-icon dash-kpi-icon--amber">⚠</div>
+                <div class="dash-kpi-body">
+                    <span class="dash-kpi-label">Withdrawal Alerts</span>
+                    <strong class="dash-kpi-value" id="kpiWithdrawalAlerts">0</strong>
+                </div>
+            </article>
+
+            <article class="dash-kpi-card">
+                <div class="dash-kpi-icon dash-kpi-icon--red">🧪</div>
+                <div class="dash-kpi-body">
+                    <span class="dash-kpi-label">Safety Alerts</span>
+                    <strong class="dash-kpi-value" id="kpiSafetyAlerts">0</strong>
+                </div>
+            </article>
+        </section>
+        <!-- Trend Chart -->
+        <section class="dash-panel">
+            <div class="dash-panel-head">
+                <div>
+                    <h2>Treatment Trend</h2>
+                    <span class="dash-panel-sub">Treatments in the last 7 days</span>
+                </div>
+            </div>
+
+            <div style="padding:16px">
+                <canvas id="dashboardTrendChart" height="120"></canvas>
+            </div>
+        </section>
+
+        <!-- Add Animal Modal -->
+        <div id="addAnimalModal" class="modal" style="display:none;">
+            <div class="modal-backdrop"></div>
+            <div class="modal-card">
+                <header class="modal-head">
+                    <h3>Add Animal</h3>
+                    <button id="closeAddAnimal" class="modal-close">✕</button>
+                </header>
+                <form id="addAnimalForm">
+                    <div class="modal-body">
+                        <label>Tag number<label class="required">*</label></label>
+                        <input name="tag_number" required />
+
+                        <label>Breed name</label>
+                        <input name="breed_name" placeholder="e.g. Gir" />
+
+                        <label>Animal category</label>
+                        <input name="animal_category" placeholder="e.g. Cow, Poultry" />
+
+                        <label>Age (months)</label>
+                        <input name="age_months" type="number" min="0" />
+                    </div>
+                    <footer class="modal-foot">
+                        <button type="submit" class="dash-btn dash-btn-primary">Create</button>
+                        <button type="button" id="cancelAddAnimal" class="dash-btn">Cancel</button>
+                        <div id="addAnimalMsg" class="dash-empty" style="display:none;margin-left:12px"></div>
+                    </footer>
+                </form>
+            </div>
+        </div>
+
+        <!-- Animal Overview + Safety Overview -->
+        <section class="dash-two-col">
+
+            <article class="dash-panel">
+                <div class="dash-panel-head">
+                    <div>
+                        <h2>Animal Overview</h2>
+                        <span class="dash-panel-sub" id="animalOverviewCount">0 Animals</span>
+                    </div>
+                </div>
+
+                <div class="dash-table-wrap">
+                    <table class="dash-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Animal</th>
+                                <th>Animal Type</th>
+                                <th>Age</th>
+                                <th>Breed</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="animalOverviewBody">
+                            <!-- populated by JS -->
+                        </tbody>
+                    </table>
+                    <div id="animalOverviewEmpty" class="dash-empty" style="display:none;">
+                        No animals added yet. <a href="/animals-page">Add your first animal →</a>
+                    </div>
+                </div>
+            </article>
+
+            <article class="dash-panel">
+                <div class="dash-panel-head">
+                    <div>
+                        <h2>Food Safety Overview</h2>
+                        <span class="dash-panel-sub">Across all animals</span>
+                    </div>
+                </div>
+
+                <div class="dash-safety-summary">
+                    <div class="dash-safety-stat">
+                        <span class="dash-dot dash-dot--safe"></span>
+                        <strong id="safetySafeCount">0</strong>
+                        <small>Safe</small>
+                    </div>
+                    <div class="dash-safety-stat">
+                        <span class="dash-dot dash-dot--warning"></span>
+                        <strong id="safetyWarningCount">0</strong>
+                        <small>Warning</small>
+                    </div>
+                    <div class="dash-safety-stat">
+                        <span class="dash-dot dash-dot--unsafe"></span>
+                        <strong id="safetyUnsafeCount">0</strong>
+                        <small>Unsafe</small>
+                    </div>
+                </div>
+
+                <div class="dash-safety-list" id="safetyDetailList">
+                    <!-- populated by JS -->
+                </div>
+            </article>
+
+        </section>
+
+        <!-- Recent Treatments -->
+        <section class="dash-panel">
+            <div class="dash-panel-head">
+                <div>
+                    <h2>Recent Treatments</h2>
+                    <span class="dash-panel-sub">Latest medicine records</span>
+                </div>
+            </div>
+
+            <div class="dash-table-wrap">
+                <table class="dash-table">
+                    <thead>
+                        <tr>
+                            <th>Animal</th>
+                            <th>Medicine</th>
+                            <th>Treatment Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentTreatmentsBody">
+                        <!-- populated by JS -->
+                    </tbody>
+                </table>
+                <div id="recentTreatmentsEmpty" class="dash-empty" style="display:none;">
+                    No treatments recorded yet.
+                </div>
+            </div>
+        </section>
+
+        <!-- Withdrawal Alerts -->
+        <section class="dash-panel">
+            <div class="dash-panel-head">
+                <div>
+                    <h2>⚠ Withdrawal Periods</h2>
+                    <span class="dash-panel-sub">Animals currently under withdrawal</span>
+                </div>
+            </div>
+
+            <div class="dash-withdrawal-grid" id="withdrawalList">
+                <!-- populated by JS -->
+            </div>
+            <div id="withdrawalEmpty" class="dash-empty" style="display:none;">
+                No animals are currently under withdrawal. ✅
+            </div>
+        </section>
+
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/api.js"></script>
+<script src="/static/js/auth.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="/static/js/dashboard.js"></script>
+<script src="/static/js/profile-popup.js"></script>
+{% endblock %}

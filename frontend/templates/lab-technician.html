@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Technician - SIH-Madam</title>
+    <link rel="stylesheet" href="/static/css/app.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/treatment-tracking.css">
+</head>
+<body>
+{% include "partials/dashboard_navbar.html" %}
+<div class="dash-main-wrap" style="padding:20px;">
+    <main class="dash-main">
+        <div class="dash-welcome">
+            <h1>Lab Technician Portal</h1>
+            <p>Process lab test requests and submit results.</p>
+        </div>
+
+        <section class="summary-cards" style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px;">
+            <div class="card summary" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:16px;padding:18px;box-shadow:0 10px 28px rgba(35,72,49,.05);">
+                <h4 style="margin:0 0 10px;font-size:11px;font-weight:800;color:#7b8780;text-transform:uppercase;letter-spacing:.04em;">Pending</h4>
+                <div id="cardPending" style="font-size:26px;font-weight:800;color:#173222;letter-spacing:-.02em;">—</div>
+            </div>
+            <div class="card summary" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:16px;padding:18px;box-shadow:0 10px 28px rgba(35,72,49,.05);">
+                <h4 style="margin:0 0 10px;font-size:11px;font-weight:800;color:#7b8780;text-transform:uppercase;letter-spacing:.04em;">Accepted</h4>
+                <div id="cardAccepted" style="font-size:26px;font-weight:800;color:#173222;letter-spacing:-.02em;">—</div>
+            </div>
+            <div class="card summary" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:16px;padding:18px;box-shadow:0 10px 28px rgba(35,72,49,.05);">
+                <h4 style="margin:0 0 10px;font-size:11px;font-weight:800;color:#7b8780;text-transform:uppercase;letter-spacing:.04em;">In Progress</h4>
+                <div id="cardInProgress" style="font-size:26px;font-weight:800;color:#1e6fa8;letter-spacing:-.02em;">—</div>
+            </div>
+            <div class="card summary" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:16px;padding:18px;box-shadow:0 10px 28px rgba(35,72,49,.05);">
+                <h4 style="margin:0 0 10px;font-size:11px;font-weight:800;color:#7b8780;text-transform:uppercase;letter-spacing:.04em;">Completed</h4>
+                <div id="cardCompleted" style="font-size:26px;font-weight:800;color:#16803c;letter-spacing:-.02em;">—</div>
+            </div>
+            <div class="card summary" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:16px;padding:18px;box-shadow:0 10px 28px rgba(35,72,49,.05);">
+                <h4 style="margin:0 0 10px;font-size:11px;font-weight:800;color:#7b8780;text-transform:uppercase;letter-spacing:.04em;">Rejected</h4>
+                <div id="cardRejected" style="font-size:26px;font-weight:800;color:#a44545;letter-spacing:-.02em;">—</div>
+            </div>
+        </section>
+
+        <section class="treatment-panel" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:18px;padding:20px;box-shadow:0 10px 28px rgba(35,72,49,.05);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+                <h2 style="margin:0;font-size:16px;color:#173222;">Request Queue</h2>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <select id="lt_status_filter" style="padding:8px 30px 8px 12px;border:1px solid rgba(23,107,58,.16);border-radius:9px;font-size:12.5px;color:#173222;background:#fff;">
+                        <option value="all">All</option>
+                        <option value="pending">Pending</option>
+                        <option value="accepted">Accepted</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                    <input id="lt_search" placeholder="Search by id / animal / test type"
+                        style="padding:9px 12px;border:1px solid rgba(23,107,58,.16);border-radius:9px;font-size:13px;color:#173222;min-width:220px;background:#fff;"/>
+                    <button id="lt_refresh"
+                        style="border:none;cursor:pointer;border-radius:9px;padding:9px 16px;font-size:13px;font-weight:800;background:#eaf6ed;color:#176b3a;">Refresh</button>
+                </div>
+            </div>
+
+            <div id="lt_queue" style="display:flex;flex-direction:column;gap:10px;">
+                <p class="loading-state" style="text-align:center;padding:26px 10px;color:#8a978f;font-size:12.5px;font-weight:600;margin:0;">Loading requests...</p>
+            </div>
+        </section>
+
+        <section class="treatment-panel" style="background:#fff;border:1px solid rgba(23,107,58,.12);border-radius:18px;padding:20px;box-shadow:0 10px 28px rgba(35,72,49,.05);margin-top:18px;">
+            <h2 style="margin:0 0 16px;font-size:16px;color:#173222;">Lab Test Types</h2>
+            <div id="lt_types_control" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+                <input id="lt_type_name" placeholder="Name"
+                    style="padding:9px 12px;border:1px solid rgba(23,107,58,.16);border-radius:9px;font-size:13px;color:#173222;flex:1;min-width:160px;"/>
+                <input id="lt_type_unit" placeholder="Unit (e.g. mg/kg)"
+                    style="padding:9px 12px;border:1px solid rgba(23,107,58,.16);border-radius:9px;font-size:13px;color:#173222;flex:1;min-width:160px;"/>
+                <input id="lt_type_description" placeholder="Description"
+                    style="padding:9px 12px;border:1px solid rgba(23,107,58,.16);border-radius:9px;font-size:13px;color:#173222;flex:2;min-width:200px;"/>
+                <button id="lt_create_type"
+                    style="border:none;cursor:pointer;border-radius:9px;padding:9px 18px;font-size:13px;font-weight:800;background:#176b3a;color:#fff;">Create</button>
+            </div>
+            <div id="lt_types_list" style="display:flex;flex-direction:column;gap:10px;">
+                <p class="loading-state" style="text-align:center;padding:26px 10px;color:#8a978f;font-size:12.5px;font-weight:600;margin:0;">Loading test types...</p>
+            </div>
+        </section>
+
+    </main>
+    {% include "partials/dashboard_footer.html" %}
+</div>
+
+<!-- Result modal -->
+<div id="lt_result_modal" class="modal" style="display:none;">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+        <header class="modal-head"><h3>Submit Result</h3><button id="lt_close_result" class="modal-close">✕</button></header>
+        <form id="lt_result_form">
+            <input type="hidden" id="lt_result_request_id">
+            <div class="modal-body">
+                <div style="display:flex;justify-content:space-between;font-size:13px;color:#173222;">
+                    <label style="font-weight:600;color:#475a4f;">Animal:</label> <span id="lt_result_animal">—</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;color:#173222;">
+                    <label style="font-weight:600;color:#475a4f;">Test Type:</label> <span id="lt_result_test_type">—</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;color:#173222;">
+                    <label style="font-weight:600;color:#475a4f;">Treatment:</label> <span id="lt_result_treatment">—</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <label style="font-size:13px;color:#475a4f;font-weight:600;">Measured residue (mg/kg)</label>
+                    <input id="lt_result_measured" type="number" step="0.001" min="0"
+                        style="padding:9px 12px;border:1px solid rgba(23,107,58,.16);border-radius:8px;font-size:13px;color:#173222;"/>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <label style="font-size:13px;color:#475a4f;font-weight:600;">Test Date</label>
+                    <input id="lt_result_date" type="datetime-local"
+                        style="padding:9px 12px;border:1px solid rgba(23,107,58,.16);border-radius:8px;font-size:13px;color:#173222;"/>
+                </div>
+                <div id="lt_result_alert" style="display:none;padding:10px 12px;border-radius:8px;font-size:12.5px;font-weight:600;"></div>
+            </div>
+            <footer class="modal-foot">
+                <button type="submit" id="lt_result_submit"
+                    style="border:none;cursor:pointer;border-radius:9px;padding:10px 18px;font-size:13px;font-weight:800;background:#176b3a;color:#fff;">Submit Result</button>
+                <button type="button" id="lt_result_cancel"
+                    style="border:none;cursor:pointer;border-radius:9px;padding:10px 18px;font-size:13px;font-weight:800;background:#eaf6ed;color:#176b3a;">Cancel</button>
+            </footer>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Test Type Modal -->
+<div id="lt_edit_type_modal" class="modal" style="display:none;">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+        <header class="modal-head"><h3>Edit Test Type</h3><button id="lt_close_edit_type" class="modal-close">✕</button></header>
+        <form id="lt_edit_type_form">
+            <input type="hidden" id="lt_edit_type_id">
+            <div class="modal-body">
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <label style="font-size:13px;color:#475a4f;font-weight:600;">Name</label>
+                    <input id="lt_edit_type_name" required
+                        style="padding:9px 12px;border:1px solid rgba(23,107,58,.16);border-radius:8px;font-size:13px;color:#173222;"/>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <label style="font-size:13px;color:#475a4f;font-weight:600;">Unit</label>
+                    <input id="lt_edit_type_unit"
+                        style="padding:9px 12px;border:1px solid rgba(23,107,58,.16);border-radius:8px;font-size:13px;color:#173222;"/>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <label style="font-size:13px;color:#475a4f;font-weight:600;">Description</label>
+                    <input id="lt_edit_type_description"
+                        style="padding:9px 12px;border:1px solid rgba(23,107,58,.16);border-radius:8px;font-size:13px;color:#173222;"/>
+                </div>
+                <div id="lt_edit_type_alert" style="display:none;padding:10px 12px;border-radius:8px;font-size:12.5px;font-weight:600;"></div>
+            </div>
+            <footer class="modal-foot">
+                <button type="submit" id="lt_edit_type_submit"
+                    style="border:none;cursor:pointer;border-radius:9px;padding:10px 18px;font-size:13px;font-weight:800;background:#176b3a;color:#fff;">Save Changes</button>
+                <button type="button" id="lt_edit_type_cancel"
+                    style="border:none;cursor:pointer;border-radius:9px;padding:10px 18px;font-size:13px;font-weight:800;background:#eaf6ed;color:#176b3a;">Cancel</button>
+            </footer>
+        </form>
+    </div>
+</div>
+
+<!-- Deactivate Test Type Confirm Modal -->
+<div id="lt_deactivate_type_modal" class="modal" style="display:none;">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card" style="max-width:400px;">
+        <header class="modal-head"><h3>Deactivate Test Type</h3><button id="lt_close_deactivate_type" class="modal-close">✕</button></header>
+        <div class="modal-body">
+            <p style="margin:0;font-size:13.5px;color:#3a4a41;line-height:1.5;">
+                Are you sure you want to deactivate
+                <strong id="lt_deactivate_type_name" style="color:#173222;">this test type</strong>?
+                It will no longer be available for new requests.
+            </p>
+            <div id="lt_deactivate_type_alert" style="display:none;padding:10px 12px;border-radius:8px;font-size:12.5px;font-weight:600;"></div>
+        </div>
+        <footer class="modal-foot">
+            <button type="button" id="lt_deactivate_type_confirm"
+                style="border:none;cursor:pointer;border-radius:9px;padding:10px 18px;font-size:13px;font-weight:800;background:#a44545;color:#fff;">Deactivate</button>
+            <button type="button" id="lt_deactivate_type_cancel"
+                style="border:none;cursor:pointer;border-radius:9px;padding:10px 18px;font-size:13px;font-weight:800;background:#eaf6ed;color:#176b3a;">Cancel</button>
+        </footer>
+    </div>
+</div>
+
+<style>
+#lt_queue .dash-empty, #lt_types_list .dash-empty {
+    text-align:center;padding:26px 10px;color:#8a978f;font-size:12.5px;font-weight:600;
+}
+.modal-body { display:flex; flex-direction:column; gap:12px; }
+@media (max-width:1080px){ .summary-cards{grid-template-columns:repeat(3,1fr) !important;} }
+@media (max-width:640px){ .summary-cards{grid-template-columns:1fr 1fr !important;} }
+</style>
+
+<script src="/static/js/api.js"></script>
+<script src="/static/js/auth.js"></script>
+<script src="/static/js/lab-technician.js"></script>
+</body>
+</html>

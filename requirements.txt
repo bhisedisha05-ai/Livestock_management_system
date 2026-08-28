@@ -1,0 +1,14 @@
+sqlalchemy
+fastapi
+uvicorn
+python-multipart
+python-dotenv
+psycopg2-binary
+passlib[bcrypt]==1.7.4
+# pin bcrypt to a Passlib-compatible version to avoid incompatibilities with newer
+# bcrypt releases (which changed internal packaging). See security utils.
+bcrypt==3.2.0
+PyJWT
+pydantic[email]
+email-validator
+Jinja2

@@ -1,0 +1,299 @@
+
+
+{% block head %}
+<style>
+:root {
+    --lm-green: #176b3a;
+    --lm-green-dark: #0d4f2a;
+    --lm-green-soft: #eaf6ed;
+    --lm-cream: #fbfaf4;
+    --lm-text: #173222;
+    --lm-muted: #607168;
+    --lm-border: rgba(23,107,58,.12);
+    --lm-shadow: 0 18px 50px rgba(23,72,43,.10);
+    --danger: #c62828;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+    margin: 0;
+    color: var(--lm-text);
+    background: var(--lm-cream);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+a { transition: .2s ease; text-decoration: none; }
+
+/* NAVBAR */
+.lm-nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 13px clamp(22px, 5vw, 72px);
+    background: rgba(255,255,255,.88);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(23,107,58,.10);
+}
+.lm-brand { display: flex; align-items: center; gap: 10px; color: var(--lm-green); }
+.lm-brand-mark { width: 35px; height: 35px; }
+.lm-brand-text strong { display: block; font-size: 16px; }
+.lm-brand-text small { display: block; color: #718077; font-size: 10px; font-weight: 600; }
+
+.lm-nav-links { display: flex; align-items: center; gap: 8px; }
+.lm-nav-links a { color: #26372d; font-size: 13px; font-weight: 600; padding: 9px 11px; border-radius: 9px; }
+.lm-nav-links a:hover { background: var(--lm-green-soft); color: var(--lm-green); }
+.lm-nav-links .lm-signup { padding: 10px 16px; color: #fff; background: var(--lm-green); }
+.lm-nav-links .lm-signup:hover { background: var(--lm-green-dark); }
+
+/* MAIN HERO SECTION */
+.lm-hero-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 30px;
+    padding: 40px clamp(22px, 5vw, 72px);
+    max-width: 1300px;
+    margin: 0 auto;
+    align-items: start;
+}
+.lm-hero-copy { max-width: 600px; padding-top: 20px; }
+.lm-hero h1 { font-size: clamp(36px, 4vw, 54px); line-height: 1.05; color: #173222; margin: 16px 0; }
+.lm-hero h1 span { color: var(--lm-green); }
+.lm-hero-copy p { color: var(--lm-muted); font-size: 16px; line-height: 1.6; }
+
+/* AUTH CONTAINER & CARDS */
+.lm-auth-container {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+    border: 1px solid var(--lm-border);
+}
+.auth-card { display: none; }
+.auth-card.active { display: block; animation: fadeIn 0.25s ease-in-out; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.auth-header { text-align: center; margin-bottom: 20px; }
+.auth-icon { width: 44px; height: 44px; margin: 0 auto 10px; background: var(--lm-green-soft); border-radius: 50%; display: grid; place-items: center; color: var(--lm-green); }
+.auth-title { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+.auth-subtitle { font-size: 13px; color: var(--lm-muted); margin: 0; }
+
+.form-group { margin-bottom: 14px; }
+.form-label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--lm-text); }
+.form-input, .form-select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d3dcd6;
+    border-radius: 8px;
+    background: #fbfdfc;
+    font-size: 13px;
+    outline: none;
+}
+.form-input:focus, .form-select:focus { border-color: var(--lm-green); background: #fff; }
+
+.btn-submit {
+    width: 100%;
+    padding: 11px;
+    background: var(--lm-green);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 8px;
+}
+.btn-submit:hover { background: var(--lm-green-dark); }
+
+.auth-links { margin-top: 16px; text-align: center; font-size: 12px; }
+.auth-links a { color: var(--lm-green); font-weight: 600; }
+.auth-links a:hover { text-decoration: underline; }
+
+/* ROLES GRID SELECTOR */
+.role-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.role-option {
+    border: 1px solid #d3dcd6;
+    border-radius: 8px;
+    padding: 10px 4px;
+    text-align: center;
+    cursor: pointer;
+    background: #fff;
+    font-size: 11px;
+    font-weight: 600;
+}
+.role-option.selected { border-color: var(--lm-green); background: var(--lm-green-soft); color: var(--lm-green); }
+
+.alert-msg { padding: 10px; border-radius: 6px; font-size: 12px; margin-bottom: 12px; display: none; }
+.alert-error { background: #fdecec; color: var(--danger); border: 1px solid #f9c6c6; }
+.alert-success { background: #eaf7ee; color: var(--lm-green); border: 1px solid #bce6c6; }
+
+@media(max-width: 900px) {
+    .lm-hero-wrapper { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="lm-page">
+    <!-- Navbar -->
+    <nav class="lm-nav">
+        <a class="lm-brand" href="/">
+            <svg class="lm-brand-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4z" fill="currentColor"/>
+                <ellipse cx="15" cy="17" rx="3.4" ry="4.6" fill="white"/>
+                <ellipse cx="24" cy="13" rx="3.4" ry="4.6" fill="white"/>
+                <ellipse cx="33" cy="17" rx="3.4" ry="4.6" fill="white"/>
+                <ellipse cx="9.5" cy="24" rx="3.2" ry="4.2" fill="white"/>
+                <ellipse cx="38.5" cy="24" rx="3.2" ry="4.2" fill="white"/>
+                <path d="M24 20c-6 0-10 4-10 9 0 3 2 4.5 2 4.5s-1 3 2 4.5c2 1 4-.5 6-.5s4 1.5 6 .5c3-1.5 2-4.5 2-4.5s2-1.5 2-4.5c0-5-4-9-10-9z" fill="white"/>
+                <path d="M24 25.5c-1.4 0-2.8 1.2-2.8 3s1.4 4.5 2.8 4.5 2.8-2.7 2.8-4.5-1.4-3-2.8-3z" fill="currentColor"/>
+            </svg>
+            <span class="lm-brand-text">
+                <strong>SIH-Madam</strong>
+                <small>LIVESTOCK HEALTH PLATFORM</small>
+            </span>
+        </a>
+
+        <div class="lm-nav-links">
+            <a href="/">Home</a>
+            <a href="#login" onclick="switchAuthForm('login')">Log in</a>
+            <a href="#register" class="lm-signup" onclick="switchAuthForm('register')">Sign up</a>
+        </div>
+    </nav>
+
+    <!-- Main Section -->
+    <main class="lm-hero-wrapper">
+        <div class="lm-hero-copy">
+            <h2>Smarter Livestock Health. <span>Safer Milk & Meat.</span></h2>
+            <p>Manage your animals, treatments, medicine withdrawal periods, and laboratory safety results from one trusted platform.</p>
+            <img src="https://i.postimg.cc/26t83VMR/landing.png" alt="Livestock Health" style="width:100%; border-radius:16px; margin-top:20px;">
+        </div>
+
+        <!-- Auth Section Wrapper -->
+        <div class="lm-auth-container">
+            <div id="auth-alert" class="alert-msg"></div>
+
+            <!-- 1. LOGIN FORM -->
+            <div id="form-login" class="auth-card active">
+                <div class="auth-header">
+                    <div class="auth-icon">🛡️</div>
+                    <h2 class="auth-title">Welcome Back</h2>
+                    <p class="auth-subtitle">Login to your SIH-Madam account</p>
+                </div>
+                <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" id="login_email" class="form-input" required placeholder="user@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="login_password" class="form-input" required placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn-submit">Login</button>
+                </form>
+                <div class="auth-links">
+                    <div><a href="#forgot-password" onclick="switchAuthForm('forgot-password')">Forgot password?</a></div>
+                    <div style="margin-top:8px;">Don't have an account? <a href="#register" onclick="switchAuthForm('register')">Register</a></div>
+                </div>
+            </div>
+
+            <!-- 2. REGISTER FORM -->
+            <div id="form-register" class="auth-card">
+                <div class="auth-header">
+                    <h2 class="auth-title">Create Account</h2>
+                    <p class="auth-subtitle">Join SIH-Madam Platform</p>
+                </div>
+                <form id="registerForm" onsubmit="handleRegisterSubmit(event)">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" id="reg_name" class="form-input" required placeholder="Rajesh Kumar">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Phone Number</label>
+                        <input type="tel" id="reg_phone" class="form-input" required placeholder="9876543210">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" id="reg_email" class="form-input" required placeholder="rajesh@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="reg_password" class="form-input" required placeholder="••••••••">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Role Selection</label>
+                        <select id="reg_role_select" class="form-select" onchange="toggleFarmNameField(this.value)">
+                            <option value="">Select Role...</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="farm_name_group">
+                        <label class="form-label">Farm Name</label>
+                        <input type="text" id="reg_farm_name" class="form-input" placeholder="Rajesh Organic Farm">
+                    </div>
+                    <button type="submit" class="btn-submit">Create Account</button>
+                </form>
+                <div class="auth-links">
+                    Already have an account? <a href="#login" onclick="switchAuthForm('login')">Login</a>
+                </div>
+            </div>
+
+            <!-- 3. FORGOT PASSWORD FORM -->
+            <div id="form-forgot-password" class="auth-card">
+                <div class="auth-header">
+                    <div class="auth-icon">🔒</div>
+                    <h2 class="auth-title">Forgot Password?</h2>
+                    <p class="auth-subtitle">Enter your registered email to receive a password reset link.</p>
+                </div>
+                <form id="forgotForm" onsubmit="handleForgotSubmit(event)">
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" id="forgot_email" class="form-input" required placeholder="user@example.com">
+                    </div>
+                    <button type="submit" class="btn-submit">Send Reset Link</button>
+                </form>
+                <div class="auth-links">
+                    <a href="#login" onclick="switchAuthForm('login')">Back to Login</a>
+                </div>
+            </div>
+
+            <!-- 4. RESET PASSWORD FORM -->
+            <div id="form-reset-password" class="auth-card">
+                <div class="auth-header">
+                    <div class="auth-icon">🔑</div>
+                    <h2 class="auth-title">Reset Password</h2>
+                    <p class="auth-subtitle">Enter your new account password.</p>
+                </div>
+                <form id="resetForm" onsubmit="handleResetSubmit(event)">
+                    <input type="hidden" id="reset_token_input">
+                    <div class="form-group">
+                        <label class="form-label">New Password</label>
+                        <input type="password" id="reset_new_password" class="form-input" required placeholder="••••••••">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confirm New Password</label>
+                        <input type="password" id="reset_confirm_password" class="form-input" required placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn-submit">Reset Password</button>
+                </form>
+                <div class="auth-links">
+                    <a href="#login" onclick="switchAuthForm('login')">Back to Login</a>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/api.js"></script>
+<script src="/static/js/auth.js"></script>
+<script src="/static/js/app.js"></script>
+{% endblock %}
